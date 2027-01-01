@@ -10,6 +10,15 @@
         <strong>Warning</strong>:&nbsp;Only add profiles that you trust! Arbitrary MPV flags should be considered arbitrary code, and should be reviewed carefully. <a href="https://mpv.io/manual">See Manual.</a>
       </p>
     </div>
+    <section id="global-options-wrapper">
+      <label for="global-options"><strong>Global options</strong></label>
+      <p>Always passed to mpv, with or without a profile. Profiles can override them.</p>
+      <textarea id="global-options" placeholder="mpv args (1 per line)"></textarea>
+      <div class="buttons-wrapper">
+        <button id="save-global-options" class="button">save</button>
+      </div>
+    </section>
+    <h2>Profiles</h2>
     <div id="profiles-wrapper">
     </div>
     <div id="status"></div>

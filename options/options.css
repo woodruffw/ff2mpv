@@ -76,6 +76,23 @@ body {
   color: var(--warning-url-visited);
 }
 
+#global-options-wrapper {
+  width: 100%;
+}
+
+#global-options-wrapper p {
+  margin: 5px 0 10px;
+}
+
+#global-options {
+  width: 100%;
+  height: 80px;
+  box-sizing: border-box;
+  margin-bottom: 10px;
+  color: var(--color);
+  background-color: var(--background-input);
+}
+
 #profiles-wrapper {
   width: 100%;
 }

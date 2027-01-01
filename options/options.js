@@ -1,7 +1,10 @@
 (() => {
   const profilesWrapper = document.getElementById('profiles-wrapper');
   const addButton = document.getElementById('add');
+  const globalOptions = document.getElementById('global-options');
+  const saveGlobalOptionsButton = document.getElementById('save-global-options');
   const PROFILES = 'profiles';
+  const GLOBAL_OPTIONS = 'globalOptions';
   const CREATE_PROFILE = 'createProfile';
   const UPDATE_PROFILE = 'updateProfile';
   const DELETE_PROFILE = 'deleteProfile';
@@ -22,6 +25,20 @@
       console.debug('Unable to get profiles:', error);
       return [];
     }
+  };
+
+  const loadGlobalOptions = async () => {
+    const options = (await chrome.storage.sync.get(GLOBAL_OPTIONS))[GLOBAL_OPTIONS] || [];
+    globalOptions.value = options.join('\n');
+  };
+
+  const saveGlobalOptions = async () => {
+    const options = globalOptions.value
+      .split('\n')
+      .map(line => line.trim())
+      .filter(line => !!line);
+
+    await chrome.storage.sync.set({ [GLOBAL_OPTIONS]: options });
   };
 
   const saveProfile = async (profile) => {
@@ -144,6 +161,9 @@
       emptyProfile.classList.add('new-profile');
       profilesWrapper.appendChild(emptyProfile);
     });
+
+    saveGlobalOptionsButton.addEventListener('click', saveGlobalOptions);
+    loadGlobalOptions().catch(error => console.error('Unable to get global options:', error));
 
     const profiles = await getProfiles();
     const profileElements = profiles.map(pf => createProfile(pf));

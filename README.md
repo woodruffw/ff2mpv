@@ -9,6 +9,9 @@ This is a browser extension for playing URLs in MPV. It works on Firefox, Chrome
 
 Clicking the little icon in your toolbar will make MPV attempt to play the current URL.
 
+Profiles, and global options that apply to everything you play, can be added in the addon's
+settings.
+
 If you want to play a specific URL on a page, right click it and click the "Play in MPV"
 context button.
 

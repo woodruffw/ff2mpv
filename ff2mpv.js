@@ -3,6 +3,7 @@ const CREATE_PROFILE = "createProfile";
 const UPDATE_PROFILE = "updateProfile";
 const DELETE_PROFILE = "deleteProfile";
 const PROFILES = "profiles";
+const GLOBAL_OPTIONS = "globalOptions";
 const OPEN_VIDEO = "openVideo";
 const TITLE = "Play in MPV";
 
@@ -10,7 +11,7 @@ function onError(error) {
   console.log(`${error}`);
 }
 
-function ff2mpv(url, tabId, options) {
+async function ff2mpv(url, tabId, options = []) {
   if (tabId != null) {
     chrome.scripting.executeScript({
       target: { tabId: tabId, allFrames: true },
@@ -19,8 +20,12 @@ function ff2mpv(url, tabId, options) {
       },
     });
   }
-  options = options ? options : [];
-  chrome.runtime.sendNativeMessage("ff2mpv", { url, options }).catch(onError);
+
+  // mpv uses the last value given, so profiles can override the global options
+  const allOptions = [...(await getGlobalOptions()), ...options];
+  chrome.runtime
+    .sendNativeMessage("ff2mpv", { url, options: allOptions })
+    .catch(onError);
 }
 
 async function getProfiles() {
@@ -28,6 +33,15 @@ async function getProfiles() {
     return (await chrome.storage.sync.get(PROFILES))[PROFILES] || [];
   } catch (error) {
     console.debug("Unable to get profiles:", error);
+    return [];
+  }
+}
+
+async function getGlobalOptions() {
+  try {
+    return (await chrome.storage.sync.get(GLOBAL_OPTIONS))[GLOBAL_OPTIONS] || [];
+  } catch (error) {
+    console.debug("Unable to get global options:", error);
     return [];
   }
 }

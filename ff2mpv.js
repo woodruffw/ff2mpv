@@ -1,7 +1,4 @@
 const contexts = ["link", "image", "video", "audio", "selection", "frame", "page"];
-const CREATE_PROFILE = "createProfile";
-const UPDATE_PROFILE = "updateProfile";
-const DELETE_PROFILE = "deleteProfile";
 const PROFILES = "profiles";
 const OPEN_VIDEO = "openVideo";
 const PLAY_TAB = "playTab";
@@ -124,31 +121,23 @@ async function createContextMenusFromProfiles(profiles) {
   }
 }
 
-async function refreshProfiles() {
+async function rebuildContextMenus() {
   const profiles = await getProfiles();
 
   if (profiles.length === 0) {
     await changeToSingleEntry();
   } else {
     await changeToMultiEntries();
-    await createContextMenusFromProfiles(profiles)
+    await createContextMenusFromProfiles(profiles);
   }
 }
 
-async function deleteProfile(menuItemId) {
-  await chrome.contextMenus.remove(menuItemId);
+// Rebuilds run one at a time, as overlapping ones would create duplicate IDs
+let lastRebuild = Promise.resolve();
 
-  const profiles = (await getProfiles()).filter((pf) => pf.id !== menuItemId);
-
-  if (profiles.length === 0) {
-    await changeToSingleEntry();
-  }
-}
-
-async function updateProfile(profile) {
-  await chrome.contextMenus.update(profile.id, {
-    title: profile.name,
-  });
+function refreshContextMenus() {
+  lastRebuild = lastRebuild.then(rebuildContextMenus).catch(onError);
+  return lastRebuild;
 }
 
 /**
@@ -166,9 +155,11 @@ async function refreshPopup() {
 refreshPopup().catch(onError);
 chrome.runtime.onStartup.addListener(() => refreshPopup().catch(onError));
 
+// Also fired when profiles are synced from another device or after a re-install
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "sync" && changes[PROFILES]) {
     refreshPopup().catch(onError);
+    refreshContextMenus();
   }
 });
 
@@ -198,16 +189,7 @@ chrome.runtime.onMessageExternal.addListener((request, sender, sendResponse) => 
   }
 });
 
-chrome.runtime.onInstalled.addListener(async (_) => {
-  const profiles = await getProfiles();
-
-  if (profiles.length === 0) {
-    await changeToSingleEntry();
-  } else {
-    await changeToMultiEntries();
-    await createContextMenusFromProfiles(profiles)
-  }
-});
+chrome.runtime.onInstalled.addListener(refreshContextMenus);
 
 chrome.contextMenus.onClicked.addListener(submenuClicked);
 
@@ -217,18 +199,9 @@ chrome.runtime.onMessage.addListener(async (request, _sender, sendResponse) => {
     return;
   }
 
-  const { type, profile, tab, profileId } = request;
+  const { type, tab, profileId } = request;
 
   switch (type) {
-    case CREATE_PROFILE:
-      await refreshProfiles();
-      return sendResponse("ok");
-    case UPDATE_PROFILE:
-      await updateProfile(profile);
-      return sendResponse("ok");
-    case DELETE_PROFILE:
-      await deleteProfile(profile.id);
-      return sendResponse("ok");
     case PLAY_TAB:
       ff2mpv(tab.url, tab.id, await getOptions(profileId));
       return sendResponse("ok");

@@ -2,18 +2,6 @@
   const profilesWrapper = document.getElementById('profiles-wrapper');
   const addButton = document.getElementById('add');
   const PROFILES = 'profiles';
-  const CREATE_PROFILE = 'createProfile';
-  const UPDATE_PROFILE = 'updateProfile';
-  const DELETE_PROFILE = 'deleteProfile';
-
-  const sendMessage = (message) => {
-    chrome.runtime.sendMessage(message, (response) => {
-      // Chrome check for errors.
-      if (chrome.runtime.lastError) {
-        console.error(`There was an error with the message of type: ${message.type}`, chrome.runtime.lastError);
-      }
-    })
-  };
 
   const getProfiles = async () => {
     try {
@@ -76,15 +64,12 @@
       const id = targetProfile.dataset.id;
       const profile = { id, name, content };
       await saveProfile(profile);
-      sendMessage({ type: CREATE_PROFILE, profile });
       return;
     }
 
     const id = targetProfile.dataset.id;
     const profile = { id, name, content };
     await saveProfile(profile);
-    sendMessage({ type: UPDATE_PROFILE, profile });
-    return;
   };
 
   const onDeleteProfile = async (event) => {
@@ -98,7 +83,6 @@
 
     if (id) {
       await deleteProfile(id);
-      sendMessage({ type: DELETE_PROFILE, profile: { id } });
     }
   };
 

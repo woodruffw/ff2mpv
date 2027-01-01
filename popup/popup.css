@@ -1,0 +1,44 @@
+:root {
+  color-scheme: light dark;
+  --color: hsl(0, 0%, 0%);
+  --background: hsl(0, 0%, 100%);
+  --highlight: hsl(300, 67%, 42%);
+  --highlight-color: hsl(0, 0%, 100%);
+}
+
+body {
+  margin: 0;
+  padding: 4px;
+  min-width: 180px;
+  max-width: 320px;
+  color: var(--color);
+  background-color: var(--background);
+}
+
+.profile {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 5px;
+  color: inherit;
+  background: none;
+  font: 14px sans-serif;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.profile:hover, .profile:focus-visible {
+  outline: none;
+  color: var(--highlight-color);
+  background-color: var(--highlight);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color: hsl(0, 0%, 89%);
+    --background: hsl(255, 6%, 13%);
+    --highlight: hsl(300, 67%, 22%);
+  }
+}

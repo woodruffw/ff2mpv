@@ -8,9 +8,10 @@ ff2mpv
 This is a browser extension for playing URLs in MPV. It works on Firefox, Chrome and other Firefox or Chromium-based browsers.
 
 Clicking the little icon in your toolbar will make MPV attempt to play the current URL.
+If you have added any profiles, you'll be asked which one to use first.
 
 If you want to play a specific URL on a page, right click it and click the "Play in MPV"
-context button.
+context button. Right clicking on an empty part of the page plays the page's own URL.
 
 ## Usage
 

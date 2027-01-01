@@ -1,9 +1,11 @@
-const contexts = ["link", "image", "video", "audio", "selection", "frame"];
+const contexts = ["link", "image", "video", "audio", "selection", "frame", "page"];
 const CREATE_PROFILE = "createProfile";
 const UPDATE_PROFILE = "updateProfile";
 const DELETE_PROFILE = "deleteProfile";
 const PROFILES = "profiles";
 const OPEN_VIDEO = "openVideo";
+const PLAY_TAB = "playTab";
+const POPUP = "popup/popup.html";
 const TITLE = "Play in MPV";
 
 function onError(error) {
@@ -11,13 +13,13 @@ function onError(error) {
 }
 
 function ff2mpv(url, tabId, options) {
-  if (tabId != null) {
+  if (tabId != null && tabId !== chrome.tabs.TAB_ID_NONE) {
     chrome.scripting.executeScript({
       target: { tabId: tabId, allFrames: true },
       func: () => {
         document.querySelectorAll("video").forEach((video) => video.pause());
       },
-    });
+    }).catch(onError); // Some pages don't allow scripts, e.g. the addon store
   }
   options = options ? options : [];
   chrome.runtime.sendNativeMessage("ff2mpv", { url, options }).catch(onError);
@@ -51,9 +53,13 @@ async function submenuClicked(info, tab) {
        if they aren't, this is a reasonable priority.
     */
     const url =
-      info.linkUrl || info.srcUrl || info.selectionText || info.frameUrl;
+      info.linkUrl ||
+      info.srcUrl ||
+      info.selectionText ||
+      info.frameUrl ||
+      info.pageUrl;
     if (url) {
-      const tabId = tab ? tab.tabId : null;
+      const tabId = tab ? tab.id : null;
       const options = await getOptions(info.menuItemId);
       ff2mpv(url, tabId, options);
     }
@@ -84,7 +90,7 @@ async function changeToMultiEntries() {
   // Add sub context menu
   await createContextMenuPromise({
     id: "ff2mpv",
-    title: "Profiles",
+    title: TITLE,
     contexts,
   });
 
@@ -145,6 +151,28 @@ async function updateProfile(profile) {
   });
 }
 
+/**
+ * With profiles, the toolbar icon opens a popup to choose one.
+ * Without profiles there is nothing to choose, so the popup is unset
+ * and clicking the icon fires chrome.action.onClicked instead.
+ */
+async function refreshPopup() {
+  const profiles = await getProfiles();
+  await chrome.action.setPopup({ popup: profiles.length === 0 ? "" : POPUP });
+}
+
+// The popup setting doesn't survive a browser restart. The onStartup listener
+// makes sure that this script is run then, and so that the popup is set again.
+refreshPopup().catch(onError);
+chrome.runtime.onStartup.addListener(() => refreshPopup().catch(onError));
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "sync" && changes[PROFILES]) {
+    refreshPopup().catch(onError);
+  }
+});
+
+// Only fired when there is no popup
 chrome.action.onClicked.addListener((tab) => {
   ff2mpv(tab.url, tab.id);
 });
@@ -189,7 +217,7 @@ chrome.runtime.onMessage.addListener(async (request, _sender, sendResponse) => {
     return;
   }
 
-  const { type, profile } = request;
+  const { type, profile, tab, profileId } = request;
 
   switch (type) {
     case CREATE_PROFILE:
@@ -200,6 +228,9 @@ chrome.runtime.onMessage.addListener(async (request, _sender, sendResponse) => {
       return sendResponse("ok");
     case DELETE_PROFILE:
       await deleteProfile(profile.id);
+      return sendResponse("ok");
+    case PLAY_TAB:
+      ff2mpv(tab.url, tab.id, await getOptions(profileId));
       return sendResponse("ok");
     default:
       console.warn("No handler for type:", type);
